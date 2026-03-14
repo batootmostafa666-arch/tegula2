@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tegula Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #a8e063; /* لون أخضر فاتح فسفوري */
+            --secondary: #56ab2f; /* لون أخضر غامق */
+            --bg-dark: #0f172a; /* لون المختبر المظلم */
+            --glass: rgba(255, 255, 255, 0.1);
+            --neon-shadow: 0 0 10px #a8e063, 0 0 20px #56ab2f;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-dark), #1e293b);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            perspective: 1000px;
+        }
+
+        header {
+            position: relative;
+            text-align: center;
+            padding: 20px;
+            width: 100%;
+            background: var(--glass);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(5px);
+            border-bottom: 1px solid rgba(168, 224, 99, 0.3);
+            z-index: 10;
+        }
+
+        /* زر العودة للرئيسية */
+        #home-btn {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(168, 224, 99, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            font-size: 1.5rem;
+            padding: 8px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: none; /* مخفي في الصفحة الرئيسية */
+        }
+
+        #home-btn:hover {
+            background: var(--primary);
+            color: #000;
+            box-shadow: var(--neon-shadow);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px rgba(168, 224, 99, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            flex-grow: 1;
+            padding: 20px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Character Selection */
+        .char-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 30px;
+            max-width: 800px;
+        }
+
+        .char-card {
+            background: var(--glass);
+            border: 2px solid var(--primary);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            transform-style: preserve-3d;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            width: 160px;
+        }
+
+        .char-card:hover {
+            transform: translateY(-10px) scale(1.05);
+            box-shadow: var(--neon-shadow);
+            background: rgba(168, 224, 99, 0.1);
+        }
+
+        .char-card h3 { 
+            margin-top: 15px; 
+            color: var(--primary); 
+            font-size: 1.1rem;
+            text-shadow: 0 0 5px rgba(168, 224, 99, 0.5);
+        }
+        .char-card .emoji { font-size: 4rem; }
+
+        /* Level Map */
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+            max-width: 800px;
+        }
+
+        .level-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            background: #334155;
+            color: #94a3b8;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: not-allowed;
+            transition: all 0.3s;
+            box-shadow: inset 0 -5px 0 rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .level-btn.unlocked {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #000;
+            cursor: pointer;
+            box-shadow: inset 0 -5px 0 rgba(0,0,0,0.2), var(--neon-shadow);
+        }
+
+        .level-btn.unlocked:hover {
+            transform: scale(1.1) translateY(-5px);
+        }
+
+        /* Game Board */
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            background: var(--glass);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 15px rgba(168, 224, 99, 0.2);
+        }
+
+        .hearts { color: var(--danger); }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            perspective: 1000px;
+        }
+
+        .card {
+            width: 90px;
+            height: 130px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .card.flipped { transform: rotateY(180deg); }
+        .card.matched { visibility: hidden; opacity: 0; transition: opacity 0.5s; }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+        }
+
+        /* الوجه المخفي (الإيموجي) */
+        .card-front {
+            background: #1e293b;
+            border: 2px solid var(--primary);
+            box-shadow: inset 0 0 20px rgba(168, 224, 99, 0.3);
+            transform: rotateY(180deg);
+        }
+
+        /* ظهر الكارت (التصميم الفسفوري الجديد) */
+        .card-back {
+            background: #000;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            box-shadow: inset 0 0 15px rgba(168, 224, 99, 0.5), 0 0 10px rgba(168, 224, 99, 0.6);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card-back::before {
+            content: "⚡";
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            filter: drop-shadow(0 0 5px var(--primary));
+        }
+
+        .card-back::after {
+            content: "TEGULA";
+            font-size: 0.9rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-shadow: 0 0 8px var(--primary);
+        }
+
+        /* Popups */
+        .popup-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .popup-content {
+            background: var(--bg-dark);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 2px solid var(--primary);
+            box-shadow: var(--neon-shadow);
+            transform: scale(0.8);
+            transition: transform 0.3s;
+            max-width: 400px;
+        }
+
+        .popup-overlay.active { display: flex; }
+        .popup-overlay.active .popup-content { transform: scale(1); }
+
+        .btn {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(168, 224, 99, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(168, 224, 99, 0.8);
+        }
+        
+        .discount-badge {
+            display: inline-block;
+            background: #ffcc00;
+            color: #000;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 900;
+            margin: 15px 0;
+            transform: rotate(-5deg);
+        }
+        
+        /* مؤشر العد التنازلي */
+        .countdown-msg {
+            position: absolute;
+            top: 150px;
+            font-size: 1.5rem;
+            color: var(--primary);
+            text-shadow: var(--neon-shadow);
+            animation: pulse 1s infinite;
+            z-index: 20;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <button id="home-btn" onclick="goHome()" title="العودة للرئيسية">🏠</button>
+        <h1>TEGULA LAB 🧪</h1>
+    </header>
+
+    <div id="screen-char" class="screen active">
+        <h2>اختر شخصيتك المفضلة لبدء التحدي!</h2>
+        <div class="char-container">
+            <div class="char-card" onclick="selectCharacter('The Mixer')">
+                <div class="emoji">🧪</div>
+                <h3>The Mixer</h3>
+            </div>
+            <div class="char-card" onclick="selectCharacter('The Explorer')">
+                <div class="emoji">🧭</div>
+                <h3>The Explorer</h3>
+            </div>
+            <div class="char-card" onclick="selectCharacter('The Energy Kid')">
+                <div class="emoji">⚡</div>
+                <h3>The Energy Kid</h3>
+            </div>
+            <div class="char-card" onclick="selectCharacter('The Lab Hacker')">
+                <div class="emoji">💻</div>
+                <h3>The Lab Hacker</h3>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-levels" class="screen">
+        <h2>مرحباً <span id="player-char" style="color:var(--primary); text-shadow: 0 0 10px var(--primary);"></span>! اختر المستوى</h2>
+        <div class="levels-grid" id="levels-container">
+            </div>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div id="countdown-text" class="countdown-msg" style="display: none;">حاول تذكر أماكن الكروت! 👁️</div>
+        <div class="game-info">
+            <div>المستوى: <span id="current-level-display">1</span></div>
+            <div class="hearts">المحاولات: <span id="lives-display">❤️❤️❤️</span></div>
+        </div>
+        <div class="board" id="game-board">
+            </div>
+    </div>
+
+    <div id="popup" class="popup-overlay">
+        <div class="popup-content">
+            <h2 id="popup-title"></h2>
+            <div id="popup-msg"></div>
+            <button class="btn" id="popup-btn" onclick="handlePopupClick()">استمرار</button>
+        </div>
+    </div>
+
+    <script>
+        // المتغيرات الأساسية
+        const totalLevels = 10;
+        let unlockedLevel = 1;
+        let currentLevel = 1;
+        let selectedChar = "";
+        let lives = 3;
+        let matchedPairs = 0;
+        let firstCard = null;
+        let secondCard = null;
+        let lockBoard = false;
+
+        // النكهات (الإيموجي) التي ستظهر على الكروت
+        const flavors = ['🍋', '🍓', '🥭', '🥥', '🍑']; 
+
+        // عناصر الواجهة
+        const screenChar = document.getElementById('screen-char');
+        const screenLevels = document.getElementById('screen-levels');
+        const screenGame = document.getElementById('screen-game');
+        const levelsContainer = document.getElementById('levels-container');
+        const gameBoard = document.getElementById('game-board');
+        const livesDisplay = document.getElementById('lives-display');
+        const levelDisplay = document.getElementById('current-level-display');
+        const popup = document.getElementById('popup');
+        const popupTitle = document.getElementById('popup-title');
+        const popupMsg = document.getElementById('popup-msg');
+        const popupBtn = document.getElementById('popup-btn');
+        const homeBtn = document.getElementById('home-btn');
+        const countdownText = document.getElementById('countdown-text');
+
+        // التنقلات
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            
+            // إظهار أو إخفاء زر الرئيسية
+            if(screenId === 'screen-char') {
+                homeBtn.style.display = 'none';
+            } else {
+                homeBtn.style.display = 'block';
+            }
+        }
+
+        // العودة للقائمة الرئيسية
+        function goHome() {
+            showScreen('screen-char');
+        }
+
+        // 1. اختيار الشخصية
+        function selectCharacter(charName) {
+            selectedChar = charName;
+            document.getElementById('player-char').innerText = charName;
+            showScreen('screen-levels');
+            renderLevels();
+        }
+
+        // 2. عرض المستويات
+        function renderLevels() {
+            levelsContainer.innerHTML = '';
+            for (let i = 1; i <= totalLevels; i++) {
+                const btn = document.createElement('button');
+                btn.className = `level-btn ${i <= unlockedLevel ? 'unlocked' : ''}`;
+                btn.innerText = i;
+                if (i <= unlockedLevel) {
+                    btn.onclick = () => startGame(i);
+                }
+                levelsContainer.appendChild(btn);
+            }
+        }
+
+        // 3. بدء اللعبة
+        function startGame(level) {
+            currentLevel = level;
+            lives = 3;
+            matchedPairs = 0;
+            levelDisplay.innerText = level;
+            updateLivesDisplay();
+            showScreen('screen-game');
+            setupBoard();
+        }
+
+        // تجهيز لوحة اللعب (الكروت)
+        function setupBoard() {
+            gameBoard.innerHTML = '';
+            // إنشاء 5 أزواج (10 كروت)
+            let cardsArray = [...flavors, ...flavors];
+            // خلط الكروت
+            cardsArray.sort(() => 0.5 - Math.random());
+
+            cardsArray.forEach((flavor) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.flavor = flavor;
+
+                card.innerHTML = `
+                    <div class="card-face card-front">${flavor}</div>
+                    <div class="card-face card-back"></div>
+                `;
+
+                card.addEventListener('click', flipCard);
+                gameBoard.appendChild(card);
+            });
+
+            // كشف الكروت لمدة 3 ثواني عند بدء اللعبة
+            revealCardsInitially();
+        }
+
+        // وظيفة كشف الكروت المؤقت
+        function revealCardsInitially() {
+            lockBoard = true; // منع الضغط أثناء الكشف
+            countdownText.style.display = 'block'; // إظهار رسالة التنبيه
+
+            const allCards = document.querySelectorAll('.card');
+            
+            // قلب جميع الكروت
+            allCards.forEach(card => card.classList.add('flipped'));
+
+            // إخفاء الكروت بعد 3 ثواني
+            setTimeout(() => {
+                allCards.forEach(card => card.classList.remove('flipped'));
+                lockBoard = false; // السماح باللعب
+                countdownText.style.display = 'none'; // إخفاء الرسالة
+                resetBoard(); // تصفير المتغيرات لضمان بداية نظيفة
+            }, 3000);
+        }
+
+        // 4. منطق قلب الكروت
+        function flipCard() {
+            if (lockBoard) return;
+            if (this === firstCard) return;
+
+            this.classList.add('flipped');
+
+            if (!firstCard) {
+                firstCard = this;
+                return;
+            }
+
+            secondCard = this;
+            checkForMatch();
+        }
+
+        function checkForMatch() {
+            let isMatch = firstCard.dataset.flavor === secondCard.dataset.flavor;
+
+            if (isMatch) {
+                disableCards();
+                matchedPairs++;
+                if (matchedPairs === 5) {
+                    setTimeout(levelWon, 500);
+                }
+            } else {
+                unflipCards();
+                loseLife();
+            }
+        }
+
+        function disableCards() {
+            firstCard.removeEventListener('click', flipCard);
+            secondCard.removeEventListener('click', flipCard);
+            
+            // تأثير اختفاء بسيط عند التطابق
+            setTimeout(() => {
+                firstCard.classList.add('matched');
+                secondCard.classList.add('matched');
+                resetBoard();
+            }, 1000);
+        }
+
+        function unflipCards() {
+            lockBoard = true;
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 1000);
+        }
+
+        function resetBoard() {
+            [firstCard, secondCard] = [null, null];
+            lockBoard = false;
+        }
+
+        // 5. الخسارة والفوز
+        function loseLife() {
+            lives--;
+            updateLivesDisplay();
+            if (lives <= 0) {
+                setTimeout(levelLost, 500);
+            }
+        }
+
+        function updateLivesDisplay() {
+            livesDisplay.innerText = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
+        }
+
+        function levelLost() {
+            showPopup(
+                'انتهت المحاولات! 😢', 
+                'لقد أخطأت 3 مرات. حاول مرة أخرى!', 
+                'إعادة المستوى', 
+                () => startGame(currentLevel)
+            );
+        }
+
+        function levelWon() {
+            if (currentLevel === totalLevels) {
+                // فوز اللعبة بالكامل
+                showPopup(
+                    '🎉 بطل TEGULA! 🎉', 
+                    `لقد أنهيت جميع المستويات! هديتك هي: <br> <strong style="color:var(--primary); font-size:1.2rem; display:block; margin-top:10px;">شخصيتك المفضلة (${selectedChar}) ومشروبك المفضل مجاناً!</strong>`, 
+                    'العب من جديد', 
+                    () => location.reload()
+                );
+            } else {
+                // فوز في مستوى عادي
+                if (currentLevel === unlockedLevel) unlockedLevel++;
+                showPopup(
+                    'عمل رائع! 👏', 
+                    `<div class="discount-badge">خصم 10% 🎫</div><br>تم فتح المستوى ${currentLevel + 1}!`, 
+                    'المستوى التالي', 
+                    () => {
+                        showScreen('screen-levels');
+                        renderLevels();
+                    }
+                );
+            }
+        }
+
+        // Popups
+        let popupAction = null;
+        function showPopup(title, msg, btnText, action) {
+            popupTitle.innerHTML = title;
+            popupMsg.innerHTML = msg;
+            popupBtn.innerText = btnText;
+            popupAction = action;
+            popup.classList.add('active');
+        }
+
+        function handlePopupClick() {
+            popup.classList.remove('active');
+            if (popupAction) popupAction();
+        }
+
+    </script>
+</body>
+</html>
